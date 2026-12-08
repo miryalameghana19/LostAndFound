@@ -31,6 +31,8 @@ const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   HOST: z.string().default('0.0.0.0'),
   PORT: z.coerce.number().int().positive().default(8080),
+  // Number of reverse proxies in front of the app (e.g. Vercel rewrite + Caddy = 2)
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(1),
   CLIENT_URL: z.string().url().default('http://localhost:5173'),
   ALLOWED_ORIGINS: z.string().default('http://localhost:5173'),
   MONGODB_URI: z.string().optional().default(''),
@@ -64,10 +66,8 @@ if (parsed.data.NODE_ENV === 'production') {
   if (!parsed.data.JWT_SECRET || parsed.data.JWT_SECRET.length < 16) {
     missing.push('JWT_SECRET (minimum 16 characters)');
   }
-  if (parsed.data.STORAGE_PROVIDER !== 'gcs') {
-    missing.push('STORAGE_PROVIDER=gcs (local storage is not persistent on Cloud Run)');
-  }
-  if (!isConfiguredValue(parsed.data.GCS_BUCKET_NAME)) {
+  // Local storage is fine on hosts with a persistent disk (e.g. EC2); GCS needs a bucket.
+  if (parsed.data.STORAGE_PROVIDER === 'gcs' && !isConfiguredValue(parsed.data.GCS_BUCKET_NAME)) {
     missing.push('GCS_BUCKET_NAME');
   }
   if (missing.length > 0) {
@@ -113,6 +113,18 @@ export function getJwtSecret(): string {
     return 'test-only-ephemeral-jwt-secret-min-32-chars';
   }
   throw new Error('JWT_SECRET is not configured (minimum 16 characters required).');
+}
+
+/**
+ * Origin check supporting exact entries and simple "*" wildcards in ALLOWED_ORIGINS,
+ * e.g. "https://lostandfound*.vercel.app" for Vercel production + preview domains.
+ */
+export function isOriginAllowed(origin: string): boolean {
+  return env.allowedOrigins.some((allowed) => {
+    if (!allowed.includes('*')) return allowed === origin;
+    const pattern = allowed.split('*').map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[a-z0-9-]*');
+    return new RegExp(`^${pattern}$`, 'i').test(origin);
+  });
 }
 
 export type EnvConfig = typeof env;

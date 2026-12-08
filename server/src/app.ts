@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
-import { env } from './config/env.js';
+import { env, isOriginAllowed } from './config/env.js';
 import { LOCAL_UPLOADS_DIR } from './integrations/storageProvider.js';
 import { apiRateLimiter } from './api/middlewares/rateLimit.middleware.js';
 import { apiV1Router } from './api/routes/index.js';
@@ -15,7 +15,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export function createApp(): express.Express {
   const app = express();
 
-  app.set('trust proxy', 1);
+  app.set('trust proxy', env.TRUST_PROXY_HOPS);
 
   app.use(
     helmet({
@@ -60,7 +60,7 @@ export function createApp(): express.Express {
   app.use(
     cors({
       origin: (origin, callback) => {
-        if (!origin || env.allowedOrigins.includes(origin)) {
+        if (!origin || isOriginAllowed(origin)) {
           callback(null, true);
           return;
         }

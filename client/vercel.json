@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://lostfound.13-204-84-176.sslip.io/api/:path*" },
+    { "source": "/uploads/:path*", "destination": "https://lostfound.13-204-84-176.sslip.io/uploads/:path*" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

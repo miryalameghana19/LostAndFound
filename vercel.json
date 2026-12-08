@@ -1,19 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "services": {
-    "web": {
-      "root": "client",
-      "framework": "vite",
-      "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
-    },
-    "api": {
-      "root": "server",
-      "framework": "express",
-      "entrypoint": "src/index.ts"
-    }
-  },
+  "framework": "vite",
+  "installCommand": "npm ci",
+  "buildCommand": "npm run build --workspace=client",
+  "outputDirectory": "client/dist",
   "rewrites": [
-    { "source": "/api/(.*)", "destination": { "service": "api" } },
-    { "source": "/(.*)", "destination": { "service": "web" } }
+    { "source": "/api/:path*", "destination": "https://lostfound.13-204-84-176.sslip.io/api/:path*" },
+    { "source": "/uploads/:path*", "destination": "https://lostfound.13-204-84-176.sslip.io/uploads/:path*" },
+    { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
